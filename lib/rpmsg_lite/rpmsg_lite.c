@@ -33,6 +33,8 @@
 #include "rpmsg_lite.h"
 #include "rpmsg_platform.h"
 
+extern volatile uint32_t g_debug_step;
+
 /* Interface which is used to interact with the virtqueue layer,
  * a different interface is used, when the local processor is the MASTER
  * and when it is the REMOTE.
@@ -185,17 +187,23 @@ static void rpmsg_lite_rx_callback(struct virtqueue *vq)
 #endif
 
     /* Process the received data from remote node */
+    g_debug_step = 12;
     rpmsg_msg = (struct rpmsg_std_msg *)rpmsg_lite_dev->vq_ops->vq_rx(rpmsg_lite_dev->rvq, &len, &idx);
+    g_debug_step = 13;
 
     while (rpmsg_msg != RL_NULL)
     {
+        g_debug_step = 14;
         node = rpmsg_lite_get_endpoint_from_addr(rpmsg_lite_dev, rpmsg_msg->hdr.dst);
 
         cb_ret = RL_RELEASE;
         if (node != RL_NULL)
         {
+            g_debug_step = 15;
             ept    = (struct rpmsg_lite_endpoint *)node->data;
+            g_debug_step = 155;
             cb_ret = ept->rx_cb(rpmsg_msg->data, rpmsg_msg->hdr.len, rpmsg_msg->hdr.src, ept->rx_cb_data);
+            g_debug_step = 16;
         }
 
         if (cb_ret == RL_HOLD)
@@ -209,7 +217,9 @@ static void rpmsg_lite_rx_callback(struct virtqueue *vq)
             rx_freed = RL_TRUE;
 #endif
         }
+        g_debug_step = 17;
         rpmsg_msg = (struct rpmsg_std_msg *)rpmsg_lite_dev->vq_ops->vq_rx(rpmsg_lite_dev->rvq, &len, &idx);
+        g_debug_step = 18;
 #if defined(RL_ALLOW_CONSUMED_BUFFERS_NOTIFICATION) && (RL_ALLOW_CONSUMED_BUFFERS_NOTIFICATION == 1)
         if ((rpmsg_msg == RL_NULL) && (rx_freed == RL_TRUE))
         {

@@ -660,13 +660,19 @@ uint64_t env_get_timestamp(void)
 /*========================================================= */
 /* Util data / functions  */
 
+extern volatile uint32_t g_debug_step;
+
 void env_isr(uint32_t vector)
 {
     struct isr_info *isr_entry;
     if (vector < ISR_COUNT)
     {
         isr_entry = &isr_table[vector];
+        if (vector == 0) g_debug_step = 30;
+        if (vector == 1) g_debug_step = 10;
         virtqueue_notification((struct virtqueue *)isr_entry->data);
+        if (vector == 0) g_debug_step = 31;
+        if (vector == 1) g_debug_step = 11;
     }
     RL_ASSERT(vector < ISR_COUNT);
 }
@@ -749,16 +755,22 @@ void env_delete_queue(void *queue)
 int32_t env_put_queue(void *queue, void *msg, uintptr_t timeout_ms)
 {
     BaseType_t xHigherPriorityTaskWoken = pdFALSE;
-    if (env_in_isr() != 0)
+    int32_t in_isr = env_in_isr();
+    g_debug_step = 160;
+    if (in_isr != 0)
     {
+        g_debug_step = 161;
         if (xQueueSendFromISR(queue, msg, &xHigherPriorityTaskWoken) == pdPASS)
         {
+            g_debug_step = 162;
             portEND_SWITCHING_ISR(xHigherPriorityTaskWoken);
+            g_debug_step = 163;
             return 1;
         }
     }
     else
     {
+        g_debug_step = 168;
         if (xQueueSend(queue, msg, ((portMAX_DELAY == timeout_ms) ? portMAX_DELAY : timeout_ms / portTICK_PERIOD_MS)) ==
             pdPASS)
         {

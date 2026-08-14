@@ -52,7 +52,6 @@ int32_t platform_interrupt_enable(uint32_t vector_id);
 int32_t platform_interrupt_disable(uint32_t vector_id);
 int32_t platform_in_isr(void);
 void platform_notify(uint32_t vector_id);
-void platform_process_pending_ipc(void);
 
 /* platform low-level time-delay (busy loop) */
 void platform_time_delay(uint32_t num_msec);
