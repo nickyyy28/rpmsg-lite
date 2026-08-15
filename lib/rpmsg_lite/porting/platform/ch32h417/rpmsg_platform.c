@@ -13,10 +13,10 @@
 #include "ch32h417_hsem.h"
 #include "core_riscv.h"
 
-#if defined(Core_V3F)
+/* Both cores run FreeRTOS now (V3F: RISCV_QingKe_V3F port, V5F:
+ * RISCV_QingKe_V5F port). */
 #include "FreeRTOS.h"
 #include "task.h"
-#endif
 
 #if defined(RL_USE_ENVIRONMENT_CONTEXT) && (RL_USE_ENVIRONMENT_CONTEXT == 1)
 #error "This RPMsg-Lite port requires RL_USE_ENVIRONMENT_CONTEXT set to 0"
@@ -52,19 +52,14 @@ static LOCK_STATIC_CONTEXT platform_lock_static_ctxt;
 /*=============================================================================
  * HSEM_Handler — interrupt entry
  *
- * V3F (FreeRTOS):
+ * V3F (FreeRTOS) and V5F (FreeRTOS):
  *   HPE (hardware prologue/epilogue) disables interrupts on entry and
  *   restores them on mret. Do NOT call portDISABLE/ENABLE_INTERRUPTS()
  *   manually: doing so would re-enable MIE before FREE_INT_SP() restores
  *   the task stack, letting a pended Software_IRQn (context switch) fire
  *   while sp still points at the ISR stack — SW_Handler would then save
  *   the wrong sp into the TCB, causing a HardFault on task restore.
- *
- * V5F (Bare-Metal):
- *   Same reasoning — HPE handles interrupt masking.
  *===========================================================================*/
-
-#if defined(Core_V3F)
 
 void HSEM_Handler(void) __attribute__((interrupt("WCH-Interrupt-fast")));
 void HSEM_Handler(void)
@@ -88,23 +83,6 @@ void HSEM_Handler(void)
     g_debug_step = 6;
     FREE_INT_SP();
 }
-
-#else  /* Core_V5F — bare-metal */
-
-void HSEM_Handler(void) __attribute__((interrupt("WCH-Interrupt-fast")));
-void HSEM_Handler(void)
-{
-    g_hsem_isr_count++;
-
-    if (HSEM_GetITStatus(RPMSG_HSEM_RX_ID) != RESET)
-    {
-        HSEM_ClearITPendingBit(RPMSG_HSEM_RX_ID);
-        env_isr(0);
-        env_isr(1);
-    }
-}
-
-#endif
 
 static void platform_global_isr_disable(void)
 {
