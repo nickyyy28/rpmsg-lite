@@ -41,8 +41,10 @@
 #define RL_PLATFORM_CH32H417_V3F_V5F_LINK_ID (0U)
 #define RL_PLATFORM_HIGHEST_LINK_ID          (0U)
 
-/* Shared memory base address (accessible by both V3F and V5F) */
-#define RL_PLATFORM_SHARED_MEM_BASE (0x20170000UL)
+/* Shared memory base address (accessible by both V3F and V5F).
+ * Lives in the 512K dual-core shared region; the 64K window moved down to
+ * 0x20160000 when the DAL app pool took 0x20170000..0x20180000. */
+#define RL_PLATFORM_SHARED_MEM_BASE (0x20160000UL)
 #define RL_PLATFORM_SHARED_MEM_SIZE (0x00010000UL) /* 64KB */
 
 /* platform interrupt related functions */
